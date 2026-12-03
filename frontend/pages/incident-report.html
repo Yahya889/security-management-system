@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="أداة محلية لإعداد تقارير الوقائع الأمنية باللغة العربية">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E">
+    <title>مُعِدّ التقارير الأمنية</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Tahoma, Arial, sans-serif;
+            color: #172b4d;
+            background: #f3f6fa;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { margin: 0; }
+
+        header {
+            padding: 28px 20px;
+            color: #fff;
+            background: #173b63;
+        }
+
+        header > div, main { width: min(100% - 32px, 980px); margin: 0 auto; }
+        h1 { margin: 0 0 8px; font-size: 1.65rem; }
+        header p { margin: 0; color: #d7e5f4; line-height: 1.7; }
+        main { padding: 24px 0 48px; }
+
+        .notice, .card {
+            margin-bottom: 18px;
+            padding: 20px;
+            border: 1px solid #dce4ed;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 3px 12px rgb(23 59 99 / 5%);
+        }
+
+        .notice {
+            border-color: #e6d39a;
+            background: #fff9e8;
+            color: #634d13;
+            line-height: 1.8;
+        }
+
+        h2 { margin: 0 0 16px; font-size: 1.2rem; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .field { display: flex; flex-direction: column; gap: 7px; }
+        .field.full { grid-column: 1 / -1; }
+        label { font-weight: 700; }
+
+        input, textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #b9c7d6;
+            border-radius: 7px;
+            background: #fff;
+            color: inherit;
+            font: inherit;
+        }
+
+        input:focus, textarea:focus { outline: 3px solid #d9eaff; border-color: #3478bd; }
+        textarea { min-height: 130px; resize: vertical; line-height: 1.8; }
+        .help, #speechStatus { margin: 0; color: #53677d; font-size: .9rem; line-height: 1.6; }
+        #speechStatus { min-height: 1.6em; }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+        button {
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 7px;
+            background: #245c91;
+            color: #fff;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 700;
+        }
+
+        button.secondary { background: #e7eef5; color: #173b63; }
+        button:disabled { cursor: not-allowed; opacity: .55; }
+        .preview {
+            min-height: 100px;
+            padding: 18px;
+            border: 1px dashed #b9c7d6;
+            border-radius: 8px;
+            background: #fbfcfe;
+            line-height: 2;
+            white-space: pre-wrap;
+        }
+
+        .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+        .photos figure { margin: 0; }
+        .photos img { display: block; width: 100%; max-height: 170px; object-fit: cover; border-radius: 7px; }
+        .photos figcaption { margin-top: 5px; overflow-wrap: anywhere; color: #53677d; font-size: .85rem; }
+        .output-actions { margin-top: 14px; }
+
+        @media (max-width: 640px) {
+            .grid { grid-template-columns: 1fr; }
+            .field.full { grid-column: auto; }
+            .notice, .card { padding: 16px; }
+        }
+
+        @media print {
+            :root { background: #fff; }
+            header, .notice, #reportForm, .output-actions { display: none !important; }
+            main { width: 100%; padding: 0; }
+            .card { padding: 0; border: 0; box-shadow: none; }
+            #reportPreview { border: 0; padding: 0; }
+            .photos img { max-height: 220px; object-fit: contain; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>مُعِدّ التقارير الأمنية</h1>
+            <p>سجّل إفادتك أو اكتبها، أرفق الصور، ثم نزّل التقرير أو اطبعه للمشاركة.</p>
+        </div>
+    </header>
+
+    <main>
+        <aside class="notice" role="note">
+            <strong>تنبيه الخصوصية:</strong>
+            الصور تُعرض وتُضمّن في الملف من جهازك ولا تُرفع بواسطة هذه الصفحة.
+            الإملاء الصوتي يعتمد على خدمة المتصفح وقد يحتاج إلى الإنترنت؛ قد تُعالَج الأصوات عبر تلك الخدمة.
+            التزم بسياسة جهة عملك، ولا تمْلِ معلومات حساسة إن لم يكن ذلك مسموحًا.
+        </aside>
+
+        <form id="reportForm" class="card">
+            <h2>بيانات التقرير</h2>
+            <div class="grid">
+                <div class="field">
+                    <label for="reportNumber">رقم التقرير</label>
+                    <input id="reportNumber" name="reportNumber" autocomplete="off" placeholder="يُضاف عند الحاجة">
+                </div>
+                <div class="field">
+                    <label for="incidentType">نوع الواقعة</label>
+                    <input id="incidentType" name="incidentType" placeholder="مثال: ملاحظة أمنية أو عطل" required>
+                </div>
+                <div class="field">
+                    <label for="incidentDate">التاريخ</label>
+                    <input id="incidentDate" name="incidentDate" type="date" required>
+                </div>
+                <div class="field">
+                    <label for="incidentTime">الوقت</label>
+                    <input id="incidentTime" name="incidentTime" type="time">
+                </div>
+                <div class="field">
+                    <label for="location">الموقع</label>
+                    <input id="location" name="location" placeholder="المبنى أو البوابة أو الموقع" required>
+                </div>
+                <div class="field">
+                    <label for="preparedBy">أُعدّ بواسطة</label>
+                    <input id="preparedBy" name="preparedBy" autocomplete="name">
+                </div>
+                <div class="field full">
+                    <label for="incidentDetails">تفاصيل الواقعة (إملاء أو كتابة)</label>
+                    <textarea id="incidentDetails" name="incidentDetails" placeholder="صِف ما حدث بوضوح. راجع النص بعد الإملاء وصحّح الأسماء والتفاصيل." required></textarea>
+                    <p class="help">ستُنظّم الأداة إفادتك في قالب تقرير رسمي؛ راجع النص النهائي وصحّح أي خطأ في التعرّف الصوتي.</p>
+                    <div class="actions">
+                        <button id="startDictation" type="button">بدء الإملاء الصوتي</button>
+                        <button id="stopDictation" class="secondary" type="button" disabled>إيقاف الإملاء</button>
+                    </div>
+                    <p id="speechStatus" role="status" aria-live="polite"></p>
+                </div>
+                <div class="field full">
+                    <label for="actionsTaken">الإجراء المتخذ</label>
+                    <textarea id="actionsTaken" name="actionsTaken" placeholder="اذكر ما تم اتخاذه، أو اترك الحقل فارغًا إن لم يُتخذ إجراء بعد."></textarea>
+                </div>
+                <div class="field full">
+                    <label for="photos">الصور المرفقة</label>
+                    <input id="photos" name="photos" type="file" accept="image/*" multiple>
+                    <p class="help">أرفق الصور ذات الصلة فقط، وتحقق من صلاحية مشاركتها قبل إرسال التقرير.</p>
+                    <div id="photoPreview" class="photos" aria-live="polite"></div>
+                </div>
+            </div>
+        </form>
+
+        <section class="card" aria-labelledby="previewHeading">
+            <h2 id="previewHeading">معاينة التقرير</h2>
+            <div id="reportPreview" class="preview" aria-live="polite"></div>
+            <div id="reportPhotos" class="photos"></div>
+            <div class="actions output-actions">
+                <button id="downloadReport" type="button">تنزيل التقرير لبرنامج Word</button>
+                <button id="downloadTemplate" class="secondary" type="button">تنزيل قالب فارغ لبرنامج Word</button>
+                <button id="downloadText" class="secondary" type="button">تنزيل كنص</button>
+                <button id="copyReport" class="secondary" type="button">نسخ نص التقرير</button>
+                <button id="printReport" class="secondary" type="button">طباعة / حفظ PDF</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (() => {
+            const form = document.getElementById('reportForm');
+            const fields = {
+                reportNumber: document.getElementById('reportNumber'),
+                incidentType: document.getElementById('incidentType'),
+                incidentDate: document.getElementById('incidentDate'),
+                incidentTime: document.getElementById('incidentTime'),
+                location: document.getElementById('location'),
+                preparedBy: document.getElementById('preparedBy'),
+                incidentDetails: document.getElementById('incidentDetails'),
+                actionsTaken: document.getElementById('actionsTaken')
+            };
+            const preview = document.getElementById('reportPreview');
+            const reportPhotos = document.getElementById('reportPhotos');
+            const photoPreview = document.getElementById('photoPreview');
+            const photoInput = document.getElementById('photos');
+            const speechStatus = document.getElementById('speechStatus');
+            const startButton = document.getElementById('startDictation');
+            const stopButton = document.getElementById('stopDictation');
+            const today = new Date();
+            fields.incidentDate.value = [
+                today.getFullYear(),
+                String(today.getMonth() + 1).padStart(2, '0'),
+                String(today.getDate()).padStart(2, '0')
+            ].join('-');
+
+            let selectedPhotos = [];
+            let recognition = null;
+            let shouldListen = false;
+            let interimText = '';
+
+            function reportValues() {
+                const dateValue = fields.incidentDate.value;
+                let dateText = dateValue;
+                if (dateValue) {
+                    const [year, month, day] = dateValue.split('-').map(Number);
+                    dateText = new Intl.DateTimeFormat('ar', {
+                        dateStyle: 'long',
+                        calendar: 'gregory'
+                    }).format(new Date(year, month - 1, day));
+                }
+
+                return {
+                    reportNumber: fields.reportNumber.value.trim(),
+                    incidentType: fields.incidentType.value.trim(),
+                    date: dateText,
+                    time: fields.incidentTime.value.trim(),
+                    location: fields.location.value.trim(),
+                    preparedBy: fields.preparedBy.value.trim(),
+                    details: fields.incidentDetails.value.trim(),
+                    actions: fields.actionsTaken.value.trim()
+                };
+            }
+
+            function textReport() {
+                const value = reportValues();
+                const lines = ['تقرير واقعة أمنية'];
+                if (value.reportNumber) lines.push(`رقم التقرير: ${value.reportNumber}`);
+                if (value.incidentType) lines.push(`نوع الواقعة: ${value.incidentType}`);
+                if (value.date) lines.push(`التاريخ: ${value.date}`);
+                if (value.time) lines.push(`الوقت: ${value.time}`);
+                if (value.location) lines.push(`الموقع: ${value.location}`);
+                lines.push('', 'تفاصيل الواقعة:');
+                if (value.details) {
+                    lines.push(`أُعدّ هذا التقرير لتوثيق الواقعة التي حدثت في ${value.location || 'الموقع المحدد'} بتاريخ ${value.date || 'التاريخ المحدد'}${value.time ? ` عند الساعة ${value.time}` : ''}${value.incidentType ? `، وتصنيفها: ${value.incidentType}` : ''}. وبحسب الإفادة: ${value.details}`);
+                } else {
+                    lines.push('................................................................................');
+                }
+                lines.push('', 'الإجراء المتخذ:');
+                lines.push(value.actions || '................................................................................');
+                if (selectedPhotos.length) {
+                    lines.push('', 'المرفقات:', ...selectedPhotos.map((photo, index) => `${index + 1}. ${photo.name}`));
+                }
+                if (value.preparedBy) lines.push('', `أُعدّ بواسطة: ${value.preparedBy}`);
+                return lines.join('\n');
+            }
+
+            function escapeHtml(value) {
+                return value.replace(/[&<>"']/g, character => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[character]);
+            }
+
+            function renderPreview() {
+                preview.textContent = textReport();
+                reportPhotos.replaceChildren();
+                for (const photo of selectedPhotos) {
+                    const figure = document.createElement('figure');
+                    const image = document.createElement('img');
+                    const caption = document.createElement('figcaption');
+                    image.src = photo.previewUrl;
+                    image.alt = photo.name;
+                    caption.textContent = photo.name;
+                    figure.append(image, caption);
+                    reportPhotos.append(figure);
+                }
+            }
+
+            for (const field of Object.values(fields)) {
+                field.addEventListener('input', renderPreview);
+            }
+
+            photoInput.addEventListener('change', () => {
+                for (const photo of selectedPhotos) URL.revokeObjectURL(photo.previewUrl);
+                selectedPhotos = Array.from(photoInput.files || [])
+                    .filter(file => file.type.startsWith('image/'))
+                    .map(file => ({ file, name: file.name, previewUrl: URL.createObjectURL(file) }));
+                photoPreview.replaceChildren();
+                for (const photo of selectedPhotos) {
+                    const figure = document.createElement('figure');
+                    const image = document.createElement('img');
+                    const caption = document.createElement('figcaption');
+                    image.src = photo.previewUrl;
+                    image.alt = photo.name;
+                    caption.textContent = photo.name;
+                    figure.append(image, caption);
+                    photoPreview.append(figure);
+                }
+                renderPreview();
+            });
+
+            function setListening(listening) {
+                shouldListen = listening;
+                startButton.disabled = listening;
+                stopButton.disabled = !listening;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                startButton.disabled = true;
+                speechStatus.textContent = 'الإملاء الصوتي غير مدعوم في هذا المتصفح. اكتب التفاصيل يدويًا أو افتح الصفحة في متصفح حديث يدعم الإملاء.';
+            } else {
+                recognition = new SpeechRecognition();
+                recognition.lang = 'ar-SA';
+                recognition.continuous = true;
+                recognition.interimResults = true;
+
+                recognition.onresult = event => {
+                    interimText = '';
+                    let finalText = '';
+                    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+                        const transcript = event.results[index][0].transcript.trim();
+                        if (event.results[index].isFinal) finalText += `${transcript} `;
+                        else interimText += `${transcript} `;
+                    }
+                    if (finalText) {
+                        fields.incidentDetails.value = `${fields.incidentDetails.value.trim()} ${finalText}`.trim();
+                        renderPreview();
+                    }
+                    speechStatus.textContent = shouldListen
+                        ? `جارٍ الاستماع... ${interimText}`.trim()
+                        : 'انتهى الإملاء.';
+                };
+
+                recognition.onerror = event => {
+                    const messages = {
+                        'not-allowed': 'لم يُسمح باستخدام الميكروفون. تحقق من أذونات المتصفح.',
+                        'service-not-allowed': 'خدمة الإملاء غير متاحة في المتصفح.',
+                        'no-speech': 'لم يُكتشف صوت. حاول مجددًا وتحدث بوضوح.',
+                        'audio-capture': 'تعذّر الوصول إلى الميكروفون.',
+                        network: 'تعذّر الاتصال بخدمة الإملاء. تحقق من اتصال الإنترنت.'
+                    };
+                    speechStatus.textContent = messages[event.error] || `تعذّر الإملاء الصوتي (${event.error}).`;
+                    setListening(false);
+                };
+
+                recognition.onend = () => {
+                    setListening(false);
+                    if (!speechStatus.textContent.startsWith('تعذّر') && !speechStatus.textContent.startsWith('لم ') && !speechStatus.textContent.startsWith('خدمة')) {
+                        speechStatus.textContent = 'انتهى الإملاء. راجع النص وصحّح الأسماء والتفاصيل.';
+                    }
+                };
+
+                startButton.addEventListener('click', () => {
+                    try {
+                        interimText = '';
+                        speechStatus.textContent = 'استعد للتحدث باللغة العربية...';
+                        recognition.start();
+                        setListening(true);
+                    } catch (error) {
+                        speechStatus.textContent = 'تعذّر بدء الإملاء. أوقف الجلسة السابقة ثم حاول مجددًا.';
+                        setListening(false);
+                    }
+                });
+
+                stopButton.addEventListener('click', () => {
+                    setListening(false);
+                    recognition.stop();
+                });
+            }
+
+            function safeFilename() {
+                const number = fields.reportNumber.value.trim().replace(/[\\/:*?"<>|]/g, '-');
+                return number ? `تقرير-واقعة-${number}` : 'تقرير-واقعة-أمنية';
+            }
+
+            function downloadBlob(blob, filename) {
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.href = url;
+                link.download = filename;
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+
+            function photoData(photo) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error(`تعذرت قراءة الصورة: ${photo.name}`));
+                    reader.readAsDataURL(photo.file);
+                });
+            }
+
+            function wordDocument(text, images = []) {
+                const paragraphs = text.split('\n').map(line => {
+                    if (line === 'تقرير واقعة أمنية') return `<h1>${escapeHtml(line)}</h1>`;
+                    if (line === 'تفاصيل الواقعة:' || line === 'الإجراء المتخذ:' || line === 'المرفقات:') return `<h2>${escapeHtml(line)}</h2>`;
+                    return `<p>${escapeHtml(line) || '&nbsp;'}</p>`;
+                }).join('\n');
+                const imageHtml = images.map(image => `<p><img src="${image.data}" alt="${escapeHtml(image.name)}" style="max-width:620px;max-height:420px"><br>${escapeHtml(image.name)}</p>`).join('\n');
+                return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;line-height:1.9;margin:32px;color:#172b4d}h1{text-align:center;border-bottom:2px solid #173b63;padding-bottom:12px}h2{font-size:17px;margin:20px 0 4px;color:#173b63}p{margin:4px 0;white-space:pre-wrap}</style></head><body>${paragraphs}${imageHtml}</body></html>`;
+            }
+
+            async function downloadWord(text, filename) {
+                const images = await Promise.all(selectedPhotos.map(async photo => ({
+                    name: photo.name,
+                    data: await photoData(photo)
+                })));
+                const blob = new Blob(['\ufeff', wordDocument(text, images)], { type: 'application/msword;charset=utf-8' });
+                downloadBlob(blob, filename);
+            }
+
+            document.getElementById('downloadReport').addEventListener('click', async () => {
+                if (!form.reportValidity()) return;
+                const button = document.getElementById('downloadReport');
+                button.disabled = true;
+                try {
+                    await downloadWord(textReport(), `${safeFilename()}.doc`);
+                } catch (error) {
+                    speechStatus.textContent = error.message;
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            document.getElementById('downloadTemplate').addEventListener('click', () => {
+                const template = [
+                    'تقرير واقعة أمنية',
+                    'رقم التقرير: ................................................................',
+                    'نوع الواقعة: ................................................................',
+                    'التاريخ: ................................................................',
+                    'الوقت: ................................................................',
+                    'الموقع: ................................................................',
+                    '',
+                    'تفاصيل الواقعة:',
+                    '................................................................................',
+                    '................................................................................',
+                    '',
+                    'الإجراء المتخذ:',
+                    '................................................................................',
+                    '',
+                    'المرفقات:',
+                    '................................................................................',
+                    '',
+                    'أُعدّ بواسطة: ................................................................'
+                ].join('\n');
+                downloadBlob(
+                    new Blob(['\ufeff', wordDocument(template)], { type: 'application/msword;charset=utf-8' }),
+                    'قالب-تقرير-واقعة-أمنية.doc'
+                );
+            });
+
+            document.getElementById('downloadText').addEventListener('click', () => {
+                downloadBlob(new Blob(['\ufeff', textReport()], { type: 'text/plain;charset=utf-8' }), `${safeFilename()}.txt`);
+            });
+
+            document.getElementById('copyReport').addEventListener('click', async event => {
+                const button = event.currentTarget;
+                try {
+                    await navigator.clipboard.writeText(textReport());
+                    button.textContent = 'تم نسخ التقرير';
+                    setTimeout(() => { button.textContent = 'نسخ نص التقرير'; }, 1800);
+                } catch (error) {
+                    speechStatus.textContent = 'تعذّر النسخ تلقائيًا. نزّل التقرير كنص بدلًا من ذلك.';
+                }
+            });
+
+            document.getElementById('printReport').addEventListener('click', () => {
+                if (!form.reportValidity()) return;
+                window.print();
+            });
+
+            renderPreview();
+        })();
+    </script>
+</body>
+</html>
